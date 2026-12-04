@@ -44,6 +44,35 @@
 - **认证授权** - 登录、修改密码、基于角色的菜单权限控制
 - **主题切换** - 内置多套主题（含暗色模式）
 
+## 界面预览
+
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/mosaic/00-login.png" alt="登录" width="280"/><br/>登录</td>
+    <td align="center"><img src="screenshots/mosaic/01-quick-search.png" alt="快速搜索" width="280"/><br/>快速搜索</td>
+    <td align="center"><img src="screenshots/mosaic/02-server.png" alt="服务器管理" width="280"/><br/>服务器管理</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/mosaic/03-monitor.png" alt="集群监控" width="280"/><br/>集群监控</td>
+    <td align="center"><img src="screenshots/mosaic/04-index-list.png" alt="索引列表" width="280"/><br/>索引列表</td>
+    <td align="center"><img src="screenshots/mosaic/06-index-scenario.png" alt="模板场景" width="280"/><br/>模板场景</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/mosaic/07-index-create.png" alt="索引创建" width="280"/><br/>索引创建</td>
+    <td align="center"><img src="screenshots/mosaic/08-index-import.png" alt="批量导入" width="280"/><br/>批量导入</td>
+    <td align="center"><img src="screenshots/mosaic/10-query.png" alt="DSL 查询" width="280"/><br/>DSL 查询</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/mosaic/11-dsl-generator.png" alt="DSL 生成器" width="280"/><br/>DSL 生成器</td>
+    <td align="center"><img src="screenshots/mosaic/12-dsl-ref.png" alt="语法参考" width="280"/><br/>语法参考</td>
+    <td align="center"><img src="screenshots/mosaic/13-templates.png" alt="快捷模板" width="280"/><br/>快捷模板</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/mosaic/15-import.png" alt="数据导入" width="280"/><br/>数据导入</td>
+    <td align="center"><img src="screenshots/mosaic/16-export.png" alt="数据导出" width="280"/><br/>数据导出</td>
+  </tr>
+</table>
+
 ## 技术栈
 
 | 层级 | 技术 |
@@ -418,6 +447,35 @@ A web-based Elasticsearch management and query tool, providing visualized server
 - **Quick Search** - Cross-server quick retrieval
 - **Authentication & Authorization** - Login, password change, role-based menu permission control
 - **Theme Switching** - Built-in multiple themes (including dark mode)
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/mosaic/00-login.png" alt="Login" width="280"/><br/>Login</td>
+    <td align="center"><img src="screenshots/mosaic/01-quick-search.png" alt="Quick Search" width="280"/><br/>Quick Search</td>
+    <td align="center"><img src="screenshots/mosaic/02-server.png" alt="Server Management" width="280"/><br/>Server Management</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/mosaic/03-monitor.png" alt="Cluster Monitoring" width="280"/><br/>Cluster Monitoring</td>
+    <td align="center"><img src="screenshots/mosaic/04-index-list.png" alt="Index List" width="280"/><br/>Index List</td>
+    <td align="center"><img src="screenshots/mosaic/06-index-scenario.png" alt="Template Scenario" width="280"/><br/>Template Scenario</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/mosaic/07-index-create.png" alt="Index Creation" width="280"/><br/>Index Creation</td>
+    <td align="center"><img src="screenshots/mosaic/08-index-import.png" alt="Batch Import" width="280"/><br/>Batch Import</td>
+    <td align="center"><img src="screenshots/mosaic/10-query.png" alt="DSL Query" width="280"/><br/>DSL Query</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/mosaic/11-dsl-generator.png" alt="DSL Generator" width="280"/><br/>DSL Generator</td>
+    <td align="center"><img src="screenshots/mosaic/12-dsl-ref.png" alt="Syntax Reference" width="280"/><br/>Syntax Reference</td>
+    <td align="center"><img src="screenshots/mosaic/13-templates.png" alt="Quick Templates" width="280"/><br/>Quick Templates</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/mosaic/15-import.png" alt="Data Import" width="280"/><br/>Data Import</td>
+    <td align="center"><img src="screenshots/mosaic/16-export.png" alt="Data Export" width="280"/><br/>Data Export</td>
+  </tr>
+</table>
 
 ## Tech Stack
 
