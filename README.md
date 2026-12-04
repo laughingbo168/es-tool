@@ -534,7 +534,7 @@ Production access URL: `http://localhost:8123/estool/`
 | Backend port | `8123` | Changeable in `application.yml` |
 | Frontend path | `/estool/` | Frontend `base` / route `basename` |
 | Super admin username | `admin` | Username |
-| Super admin password | `admin@abc123` | Password |
+| Super admin password | `admin` | Password |
 | Database | H2 file database | Data file `./data/estool.db` |
 | H2 console | `/h2-console` | Username `sa`, empty password |
 
