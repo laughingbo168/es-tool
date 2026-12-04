@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSL生成器控件设计</title>
+  <script src="/estool/lib/react18.development.js" crossorigin></script>
+  <script src="/estool/lib/react-dom18.development.js" crossorigin></script>
+  <script src="/estool/lib/babel.min.js"></script>
+  <script src="/estool/lib/tntd.min.js"></script>
+  <link rel="stylesheet" href="/estool/lib/tntd.min.css" />
+  <link rel="stylesheet" href="/estool/lib/tntd-layout.min.css" />
+  <script src="/estool/lib/tntd-layout.min.js"></script>
+
+  <style>
+    body { margin: 0; background: #f0f2f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+
+    .design-page { padding: 24px; max-width: 1000px; margin: 0 auto; }
+
+    .design-title { font-size: 20px; font-weight: 600; color: #17233d; margin-bottom: 8px; }
+    .design-subtitle { font-size: 13px; color: #454f64; margin-bottom: 24px; }
+
+    .design-section { margin-bottom: 32px; }
+
+    .section-title { font-size: 14px; font-weight: 500; color: #17233d; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+
+    .section-label { background: #e6f7ff; color: #1890ff; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: normal; }
+
+    /* ========== 基础查询控件 ========== */
+    .base-query-control {
+      background: #fafafa;
+      border-radius: 6px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      border: 1px solid #e8e8e8;
+    }
+
+    .base-query-control .field-type {
+      background: #f0f7ff;
+      color: #1890ff;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 11px;
+      min-width: 52px;
+      text-align: center;
+      border: 1px solid #91d5ff;
+    }
+
+    .base-query-control .field-name {
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .base-query-control .dsl-type {
+      width: 100px;
+    }
+
+    .base-query-control .btn-add,
+    .base-query-control .btn-del {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .base-query-control .btn-add {
+      background: #f6ffed;
+      color: #52c41a;
+      border: 1px solid #b7eb8f;
+    }
+
+    .base-query-control .btn-add:hover { background: #d9f7be; }
+
+    .base-query-control .btn-del {
+      background: #fff1f0;
+      color: #ff4d4f;
+      border: 1px solid #ffccc7;
+    }
+
+    .base-query-control .btn-del:hover { background: #fff2f0; border-color: #ff4d4f; }
+
+    /* ========== 子句查询控件 ========== */
+    .clause-group {
+      background: #f6ffed;
+      border-radius: 6px;
+      border: 1px solid #b7eb8f;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+
+    .clause-header {
+      background: #faffed;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid #d9f7be;
+    }
+
+    .clause-header .clause-type {
+      width: 90px;
+    }
+
+    .clause-header .clause-label {
+      flex: 1;
+      color: #389e0d;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .clause-header .btn-add {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f6ffed;
+      color: #52c41a;
+      border: 1px solid #b7eb8f;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .clause-header .btn-add:hover { background: #b7eb8f; }
+
+    .clause-header .btn-add-bool {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #e6f4ff;
+      color: #1890ff;
+      border: 1px solid #91d5ff;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .clause-header .btn-add-bool:hover { background: #91d5ff; color: white; }
+
+    .add-btns-group {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .clause-header .btn-del {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff1f0;
+      color: #ff4d4f;
+      border: 1px solid #ffccc7;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .clause-header .btn-del:hover { background: #ffccc7; border-color: #ff4d4f; }
+
+    .clause-header .toggle-btn {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: #389e0d;
+      font-size: 12px;
+      padding: 0;
+    }
+
+    .clause-body {
+      padding: 8px 12px;
+    }
+
+    .clause-body.collapsed {
+      display: none;
+    }
+
+    .clause-hint {
+      background: #faffed;
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #7cb305;
+      text-align: center;
+      border: 1px dashed #d9f7be;
+    }
+
+    .clause-child-wrap {
+      position: relative;
+      margin-bottom: 8px;
+    }
+
+    .clause-child-wrap:hover > .remove-child-btn {
+      opacity: 1;
+    }
+
+    .remove-child-btn {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 18px;
+      height: 18px;
+      background: #ff4d4f;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 10;
+    }
+
+    .remove-child-btn:hover {
+      background: #ff7875;
+    }
+
+    .bool-mini-control {
+      margin-top: 4px;
+    }
+
+    /* ========== Bool查询控件 ========== */
+    .bool-query-control {
+      background: #f0f7ff;
+      border-radius: 8px;
+      border: 1px solid #91d5ff;
+      margin-bottom: 12px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bool-query-control.bool-compact {
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+
+    .bool-query-control.bool-compact::before {
+      width: 3px;
+    }
+
+    .bool-query-control.bool-compact .bool-header {
+      padding: 6px 10px 6px 14px;
+      font-size: 11px;
+    }
+
+    .bool-query-control.bool-compact .bool-body {
+      padding: 6px 10px 6px 14px;
+    }
+
+    .bool-query-control.bool-compact .toggle-btn {
+      width: 20px;
+      height: 20px;
+      font-size: 10px;
+    }
+
+    .bool-query-control::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: #1890ff;
+    }
+
+    .bool-header {
+      background: linear-gradient(135deg, #e6f4ff 0%, #f0f7ff 100%);
+      padding: 8px 12px 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid #91d5ff;
+    }
+
+    .bool-header .toggle-btn {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: white;
+      border: 1px solid #91d5ff;
+      border-radius: 4px;
+      cursor: pointer;
+      color: #1890ff;
+      font-size: 12px;
+      padding: 0;
+      transition: all 0.2s;
+    }
+
+    .bool-header .toggle-btn:hover {
+      background: #1890ff;
+      color: white;
+    }
+
+    .bool-body {
+      padding: 8px 12px 8px 16px;
+    }
+
+    .bool-body.collapsed {
+      display: none;
+    }
+
+    /* ========== 子句查询在Bool内 ========== */
+    .clause-in-bool {
+      position: relative;
+      padding-left: 16px;
+      margin-bottom: 8px;
+    }
+
+    .clause-in-bool::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #52c41a;
+    }
+
+    .clause-in-bool .clause-group {
+      margin-bottom: 0;
+      border: none;
+      background: #faffed;
+    }
+
+    .clause-in-bool .clause-group:hover {
+      background: #f6ffed;
+    }
+
+    .clause-in-bool .clause-header {
+      padding: 6px 10px;
+      background: #faffed;
+    }
+
+    .clause-in-bool .clause-body {
+      padding: 6px 10px;
+    }
+
+    .clause-in-bool .clause-label {
+      font-size: 11px;
+    }
+
+    .clause-in-bool .clause-type {
+      width: 80px;
+      height: 24px;
+      font-size: 11px;
+    }
+
+    .clause-in-bool .btn-add,
+    .clause-in-bool .btn-del {
+      width: 22px;
+      height: 22px;
+      font-size: 14px;
+    }
+
+    .bool-child {
+      background: #fafafa;
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid #e8e8e8;
+      border-left: 3px solid #91d5ff;
+    }
+
+    .bool-child .field-type {
+      background: #f0f7ff;
+      color: #1890ff;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 11px;
+      min-width: 52px;
+      text-align: center;
+    }
+
+    .bool-child .field-name {
+      flex: 1;
+      min-width: 120px;
+    }
+
+    .bool-child .dsl-type {
+      width: 90px;
+    }
+
+    .bool-child .btn-add,
+    .bool-child .btn-del {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .bool-child .btn-add {
+      background: #f6ffed;
+      color: #52c41a;
+    }
+
+    .bool-child .btn-add:hover { background: #b7eb8f; }
+
+    .bool-child .btn-del {
+      background: #fff1f0;
+      color: #ff4d4f;
+    }
+
+    .bool-child .btn-del:hover { background: #ffccc7; }
+
+    .nested-bool-in-bool {
+      background: #fffbe6;
+      border-radius: 6px;
+      border-left: 3px solid #faad14;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+
+    .nested-bool-header {
+      background: #fff7b3;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nested-bool-header .bool-type-select {
+      width: 90px;
+      height: 26px;
+      font-size: 11px;
+    }
+
+    .nested-bool-header .bool-label {
+      flex: 1;
+      color: #d48806;
+      font-size: 11px;
+    }
+
+    .nested-bool-header .btn-add {
+      width: 26px;
+      height: 26px;
+      font-size: 16px;
+    }
+
+    .nested-bool-body {
+      padding: 8px 10px;
+    }
+
+    /* ========== Nested查询控件 ========== */
+    .nested-query-control {
+      background: #f9f0ff;
+      border-radius: 8px;
+      border-left: 4px solid #722ed1;
+      margin-bottom: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(114, 46, 209, 0.1);
+    }
+
+    .nested-header {
+      background: linear-gradient(135deg, #f3e8ff 0%, #f9f0ff 100%);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nested-header .toggle-btn {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: white;
+      border: 1px solid #b37feb;
+      border-radius: 4px;
+      cursor: pointer;
+      color: #722ed1;
+      font-size: 12px;
+      transition: all 0.2s;
+    }
+
+    .nested-header .toggle-btn:hover {
+      background: #722ed1;
+      color: white;
+    }
+
+    .nested-body.collapsed {
+      display: none;
+    }
+
+    .nested-header .nested-path-select {
+      width: 120px;
+      height: 28px;
+      border-radius: 4px;
+      border: 1px solid #b37feb;
+      background: white;
+      padding: 0 8px;
+      font-size: 12px;
+    }
+
+    .nested-header .nested-tag {
+      background: #722ed1;
+      color: white;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .nested-header .nested-label {
+      flex: 1;
+      color: #531dab;
+      font-size: 12px;
+    }
+
+    .nested-header .btn-add {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #722ed1;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: bold;
+      box-shadow: 0 2px 4px rgba(114, 46, 209, 0.3);
+    }
+
+    .nested-header .btn-add:hover {
+      background: #9254de;
+    }
+
+    .nested-body {
+      padding: 12px;
+      background: white;
+    }
+
+    .nested-child {
+      background: #fafafa;
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid #e8e8e8;
+      border-left: 3px solid #b37feb;
+    }
+
+    .nested-child .field-type {
+      background: #f9f0ff;
+      color: #722ed1;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 11px;
+      min-width: 52px;
+      text-align: center;
+    }
+
+    .nested-child .field-name {
+      flex: 1;
+      min-width: 120px;
+    }
+
+    .nested-child .dsl-type {
+      width: 90px;
+    }
+
+    .nested-child .btn-del {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+      background: #fff1f0;
+      color: #ff4d4f;
+    }
+
+    .nested-child .btn-del:hover { background: #ffccc7; }
+
+    /* ========== Select 样式 ========== */
+    .custom-select {
+      height: 28px;
+      border-radius: 4px;
+      border: 1px solid #d9d9d9;
+      background: white;
+      padding: 0 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .custom-select:focus {
+      border-color: #1890ff;
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+    }
+
+    .custom-select.small {
+      height: 26px;
+      font-size: 11px;
+    }
+
+    /* ========== 说明区域 ========== */
+    .comment-box {
+      background: #f6ffed;
+      border: 1px solid #b7eb8f;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-top: 24px;
+      font-size: 12px;
+      color: #389e0d;
+    }
+
+    .comment-box .comment-title {
+      font-weight: 600;
+      font-size: 13px;
+      margin-bottom: 12px;
+      color: #389e0d;
+    }
+
+    .comment-box ul {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .comment-box li {
+      margin-bottom: 8px;
+    }
+
+    .comment-box .type-name {
+      font-weight: 600;
+      color: #17233d;
+    }
+
+    /* ========== 分组标题 ========== */
+    .group-box {
+      background: white;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+      border: 1px solid #e8e8e8;
+    }
+
+    .group-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #17233d;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState } = React
+
+    const { TNTLayout } = tntdLayout;
+
+    // Mock Data
+    const MOCK_MENUS = [{ id: '1', groupName: 'ES工具', children: [{ menuName: 'DSL生成器', path: '/dsl-gen' }] }]
+    const MOCK_USER_INFO = { userName: '管理员', orgName: '技术部' }
+
+    // 字段类型选项
+    const FIELD_TYPES = [
+      { value: 'keyword', label: 'keyword' },
+      { value: 'text', label: 'text' },
+      { value: 'long', label: 'long' },
+      { value: 'date', label: 'date' },
+      { value: 'boolean', label: 'boolean' },
+      { value: 'nested', label: 'nested' }
+    ]
+
+    // DSL类型选项
+    const DSL_TYPES = [
+      { value: 'match', label: '全文匹配' },
+      { value: 'term', label: '精确匹配' },
+      { value: 'range', label: '范围查询' },
+      { value: 'exists', label: '存在查询' },
+      { value: 'wildcard', label: '通配符' }
+    ]
+
+    // Bool类型选项 (子句查询)
+    const BOOL_TYPES = [
+      { value: 'must', label: 'must' },
+      { value: 'should', label: 'should' },
+      { value: 'filter', label: 'filter' },
+      { value: 'must_not', label: 'must_not' }
+    ]
+
+    // 模拟字段列表
+    const FIELD_OPTIONS = [
+      { value: 'status', label: 'status' },
+      { value: 'title', label: 'title' },
+      { value: 'price', label: 'price' },
+      { value: 'createTime', label: 'createTime' },
+      { value: 'isActive', label: 'isActive' }
+    ]
+
+    // 嵌套字段选项
+    const NESTED_OPTIONS = [
+      { value: 'items', label: 'items' },
+      { value: 'tags', label: 'tags' }
+    ]
+
+    // ========== 1. 基础查询控件 ==========
+    const BaseQueryControl = () => (
+      <div className="base-query-control">
+        <span className="field-type">keyword</span>
+        <select className="custom-select field-name">
+          {FIELD_OPTIONS.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
+        </select>
+        <select className="custom-select dsl-type">
+          {DSL_TYPES.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
+        </select>
+        <button className="btn-add" title="添加同级基础查询">+</button>
+        <button className="btn-del" title="删除">−</button>
+      </div>
+    )
+
+    // ========== 2. 子句查询控件 - 包含基础查询 ==========
+    const ClauseWithBase = ({ type = 'must' }) => {
+      const [collapsed, setCollapsed] = useState(false);
+      return (
+        <div className="clause-group">
+          <div className="clause-header">
+            <button className="toggle-btn" onClick={() => setCollapsed(!collapsed)}>
+              {collapsed ? '▶' : '▼'}
+            </button>
+            <select className="custom-select clause-type">
+              <option value="must" selected={type === 'must'}>must</option>
+              <option value="filter" selected={type === 'filter'}>filter</option>
+            </select>
+            <span className="clause-label">子句查询 · 2个基础查询</span>
+            <button className="btn-add">+</button>
+            <button className="btn-del">−</button>
+          </div>
+          <div className={`clause-body ${collapsed ? 'collapsed' : ''}`}>
+            <BaseQueryControl />
+            <BaseQueryControl />
+          </div>
+        </div>
+      );
+    }
+
+    // ========== 2. 子句查询控件 - 包含Bool查询（静态展示，无递归） ==========
+    const ClauseWithBool = () => {
+      const [collapsed, setCollapsed] = useState(false);
+      return (
+        <div className="clause-group">
+          <div className="clause-header">
+            <button className="toggle-btn" onClick={() => setCollapsed(!collapsed)}>
+              {collapsed ? '▶' : '▼'}
+            </button>
+            <select className="custom-select clause-type">
+              <option value="must">must</option>
+            </select>
+            <span className="clause-label">子句查询 · 1个Bool查询</span>
+            <button className="btn-add">+</button>
+            <button className="btn-del">−</button>
+          </div>
+          <div className={`clause-body ${collapsed ? 'collapsed' : ''}`}>
+            <div className="bool-inline">
+              <div className="bool-header" style={{ padding: '6px 10px', background: '#e6f4ff', borderRadius: '4px 4px 0 0' }}>
+                <span className="bool-label" style={{ fontSize: 11 }}>Bool查询 · 嵌套(层级2)</span>
+              </div>
+              <div style={{ padding: '8px', background: '#f0f7ff' }}>
+                <div className="clause-group" style={{ marginBottom: 4 }}>
+                  <div className="clause-header" style={{ padding: '4px 8px' }}>
+                    <select className="custom-select clause-type" style={{ height: 22, fontSize: 11 }}>
+                      <option value="must">must</option>
+                    </select>
+                    <span className="clause-label" style={{ fontSize: 11 }}>子句 · 1个基础查询</span>
+                  </div>
+                  <div className="clause-body">
+                    <BaseQueryControl />
+                  </div>
+                </div>
+                <div className="clause-group">
+                  <div className="clause-header" style={{ padding: '4px 8px' }}>
+                    <select className="custom-select clause-type" style={{ height: 22, fontSize: 11 }}>
+                      <option value="filter">filter</option>
+                    </select>
+                    <span className="clause-label" style={{ fontSize: 11 }}>子句 · 1个基础查询</span>
+                  </div>
+                  <div className="clause-body">
+                    <BaseQueryControl />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ========== 2. 子句查询控件 - 包含Nested查询（静态展示，无递归） ==========
+    const ClauseWithNested = () => {
+      const [collapsed, setCollapsed] = useState(false);
+      return (
+        <div className="clause-group">
+          <div className="clause-header">
+            <button className="toggle-btn" onClick={() => setCollapsed(!collapsed)}>
+              {collapsed ? '▶' : '▼'}
+            </button>
+            <select className="custom-select clause-type">
+              <option value="must">must</option>
+            </select>
+            <span className="clause-label">子句查询 · 1个Nested查询</span>
+            <button className="btn-add">+</button>
+            <button className="btn-del">−</button>
+          </div>
+          <div className={`clause-body ${collapsed ? 'collapsed' : ''}`}>
+            <div style={{ borderLeft: '3px solid #722ed1', paddingLeft: 8, marginLeft: 4 }}>
+              <div style={{ background: '#f9f0ff', borderRadius: '6px', padding: '8px 10px', marginBottom: 8 }}>
+                <span style={{ background: '#722ed1', color: 'white', padding: '2px 8px', borderRadius: 4, fontSize: 11, marginRight: 8 }}>Nested</span>
+                <span style={{ color: '#531dab', fontSize: 12 }}>items · 2个基础查询</span>
+              </div>
+              <BaseQueryControl />
+              <BaseQueryControl />
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ========== 3. Bool查询控件（静态展示版，内部直接包含子句，无递归） ==========
+    const BoolQueryControlStatic = ({ level = 0 }) => {
+      const [collapsed, setCollapsed] = useState(false);
+      return (
+        <div className="bool-query-control">
+          <div className="bool-header">
+            <button className="toggle-btn" onClick={() => setCollapsed(!collapsed)}>
+              {collapsed ? '▶' : '▼'}
+            </button>
+            <span className="bool-label">Bool查询 {level === 0 ? '根组' : `· 嵌套(层级${level + 1})`}</span>
+          </div>
+          <div className={`bool-body ${collapsed ? 'collapsed' : ''}`}>
+            <div className="clause-in-bool">
+              <ClauseWithBase type="must" />
+            </div>
+            <div className="clause-in-bool">
+              <ClauseWithBase type="filter" />
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ========== 4. Nested查询控件 ==========
+    const NestedChildItem = () => (
+      <div className="nested-child">
+        <span className="field-type">keyword</span>
+        <select className="custom-select small field-name">
+          {FIELD_OPTIONS.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
+        </select>
+        <select className="custom-select small dsl-type">
+          {DSL_TYPES.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
+        </select>
+        <button className="btn-add">+</button>
+        <button className="btn-del">−</button>
+      </div>
+    )
+
+    const NestedQueryControl = () => {
+      const [collapsed, setCollapsed] = useState(false);
+      return (
+        <div className="nested-query-control">
+          <div className="nested-header">
+            <button className="toggle-btn" onClick={() => setCollapsed(!collapsed)}>
+              {collapsed ? '▶' : '▼'}
+            </button>
+            <select className="custom-select nested-path-select">
+              {NESTED_OPTIONS.map(n => <option key={n.value} value={n.value}>{n.label}</option>)}
+            </select>
+            <span className="nested-tag">Nested</span>
+            <span className="nested-label">Nested查询 · path参数 · 2个基础查询</span>
+            <button className="btn-add" title="添加">+</button>
+            <button className="btn-del" title="删除">−</button>
+          </div>
+          <div className={`nested-body ${collapsed ? 'collapsed' : ''}`}>
+            <BaseQueryControl />
+            <BaseQueryControl />
+          </div>
+        </div>
+      );
+    }
+
+    // 嵌套Bool在Nested内
+    const NestedBoolControl = () => (
+      <div className="nested-bool-in-bool" style={{ marginTop: 12 }}>
+        <div className="nested-bool-header">
+          <select className="custom-select small bool-type-select">
+            {BOOL_TYPES.map(b => <option key={b.value} value={b.value}>{b.label}</option>)}
+          </select>
+          <span className="bool-label">Bool查询 · 嵌套(层级2) · 1个条件</span>
+          <button className="btn-add nested-bool-header btn-add" style={{ background: '#faad14', boxShadow: '0 2px 4px rgba(250, 173, 20, 0.3)' }}>+</button>
+        </div>
+        <div className="nested-bool-body">
+          <div className="bool-child" style={{ borderLeftColor: '#ffe58f' }}>
+            <span className="field-type" style={{ background: '#fff7b3', color: '#fa8c16' }}>keyword</span>
+            <select className="custom-select small field-name">
+              {FIELD_OPTIONS.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
+            </select>
+            <select className="custom-select small dsl-type">
+              {DSL_TYPES.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
+            </select>
+            <button className="btn-add">+</button>
+            <button className="btn-del">−</button>
+          </div>
+        </div>
+      </div>
+    )
+
+    // 主应用组件
+    const App = () => (
+      <div className="design-page">
+        <h1 className="design-title">DSL生成器控件设计稿</h1>
+        <p className="design-subtitle">基于4种查询类型的控件设计：基础查询、子句查询、Bool查询、Nested查询</p>
+
+        {/* 基础查询 */}
+        <div className="group-box">
+          <div className="group-title">1. 基础查询控件 <span style={{ fontWeight: 'normal', color: '#999', fontSize: 12 }}>- 不可嵌套，是构建查询的基础单元</span></div>
+          <BaseQueryControl />
+          <BaseQueryControl />
+        </div>
+
+        {/* Nested查询 */}
+        <div className="group-box">
+          <div className="group-title">2. Nested查询控件 <span style={{ fontWeight: 'normal', color: '#999', fontSize: 12 }}>- 用于nested类型字段，需指定path参数，下层可嵌套多个基础查询</span></div>
+          <NestedQueryControl />
+        </div>
+
+        {/* 子句查询 */}
+        <div className="group-box">
+          <div className="group-title">3. 子句查询控件 <span style={{ fontWeight: 'normal', color: '#999', fontSize: 12 }}>- must/should/filter/must_not，仅存在于Bool查询内部，下层可嵌套基础/Bool/Nested查询</span></div>
+          <ClauseWithBase type="must" />
+        </div>
+
+        {/* 子句内嵌Bool */}
+        <div className="group-box">
+          <div className="group-title">3.1 子句查询内嵌套Bool查询 <span style={{ fontWeight: 'normal', color: '#999', fontSize: 12 }}>- 子句查询下层可嵌套Bool查询</span></div>
+          <ClauseWithBool />
+        </div>
+
+        {/* 子句内嵌Nested */}
+        <div className="group-box">
+          <div className="group-title">3.2 子句查询内嵌套Nested查询 <span style={{ fontWeight: 'normal', color: '#999', fontSize: 12 }}>- 子句查询下层可嵌套Nested查询</span></div>
+          <ClauseWithNested />
+        </div>
+
+        {/* Bool查询 */}
+        <div className="group-box">
+          <div className="group-title">4. Bool查询控件 <span style={{ fontWeight: 'normal', color: '#999', fontSize: 12 }}>- 可嵌套子句查询，下层可嵌套多个子句查询或嵌套Bool查询</span></div>
+          <BoolQueryControlStatic level={0} />
+        </div>
+
+        {/* 嵌套组合 */}
+        <div className="group-box">
+          <div className="group-title">5. 组合示例 <span style={{ fontWeight: 'normal', color: '#999', fontSize: 12 }}>- Bool查询内嵌套Nested查询，Nested内嵌套Bool查询</span></div>
+          <BoolQueryControlStatic level={0} />
+          <div style={{ marginLeft: 24 }}>
+            <NestedQueryControl />
+            <NestedBoolControl />
+          </div>
+        </div>
+
+        {/* 说明 */}
+        <div className="comment-box">
+          <div className="comment-title">设计说明</div>
+          <ul>
+            <li><span className="type-name">基础查询控件：</span>字段类型(蓝标签) | 字段(下拉) | DSL类型(下拉) | + | −，最简样式</li>
+            <li><span className="type-name">子句查询控件：</span>子句类型下拉(must/should/filter/must_not) | 标签说明，可包含多个基础查询</li>
+            <li><span className="type-name">Bool查询控件：</span>展开箭头 | Bool类型下拉 | 标签(层级+条件数) | 添加，蓝色主题</li>
+            <li><span className="type-name">Nested查询控件：</span>展开箭头 | path下拉 | Nested标签 | 添加，紫色主题</li>
+            <li><span className="type-name">颜色区分：</span>基础=#fafafa, Bool=#f0f7ff(蓝), Nested=#f9f0ff(紫), Bool嵌套=#fffbe6(黄)</li>
+            <li><span className="type-name">层级缩进：</span>每嵌套一层，左侧缩进24px</li>
+          </ul>
+        </div>
+      </div>
+    )
+
+    ReactDOM.createRoot(document.getElementById('root')).render(
+      <TNTLayout
+        needAuth={false}
+        supportSetTheme={false}
+        name="DSL设计"
+        type="enterprise"
+        isDev={true}
+        localeCode="cn"
+        location={window.location}
+        menus={MOCK_MENUS}
+        userInfo={MOCK_USER_INFO}
+      >
+        <App />
+      </TNTLayout>
+    )
+  </script>
+</body>
+
+</html>

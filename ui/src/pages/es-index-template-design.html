@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>索引模板管理</title>
+  <script src="/estool/lib/react.production.min.js"></script>
+  <script src="/estool/lib/react-dom.production.min.js"></script>
+  <script src="/estool/lib/antd.min.js"></script>
+  <script src="/estool/lib/dayjs.min.js"></script>
+  <script src="/estool/lib/monaco-loader.js"></script>
+  <link rel="stylesheet" href="/estool/lib/antd.min.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; }
+    .page-header { background: #fff; padding: 16px 24px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 16px; }
+    .page-title { font-size: 18px; font-weight: 600; color: #17233d; }
+    .page-content { padding: 16px; }
+    .card { background: #fff; border-radius: 8px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .field-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; font-size: 12px; margin: 2px; }
+    .field-tag.keyword { background: #e6f4ff; color: #1890ff; }
+    .field-tag.text { background: #fff7e6; color: #fa8c16; }
+    .field-tag.integer, .field-tag.long { background: #fff1f0; color: #ff4d4f; }
+    .field-tag.double, .field-tag.float { background: #f6ffed; color: #52c41a; }
+    .field-tag.date { background: #f9f0ff; color: #722ed1; }
+    .field-tag.boolean { background: #fff0f6; color: #eb2f96; }
+    .field-tag.nested { background: #fffbe6; color: #faad14; }
+    .field-tag.object { background: #f0f5ff; color: #2f54eb; }
+    .field-row { display: flex; align-items: center; gap: 8px; padding: 8px; background: #fafafa; border-radius: 4px; margin-bottom: 8px; border: 1px solid #f0f0f0; }
+    .field-row .field-name { flex: 1; font-weight: 500; }
+    .field-row .field-type { min-width: 80px; }
+    .field-row .field-props { flex: 2; font-size: 12px; color: #666; }
+    .template-card { border: 1px solid #f0f0f0; border-radius: 8px; padding: 12px; margin-bottom: 12px; cursor: pointer; transition: all 0.2s; }
+    .template-card:hover { border-color: #126bfb; box-shadow: 0 2px 8px rgba(18, 107, 251, 0.1); }
+    .template-card.selected { border-color: #126bfb; background: #e6f4ff; }
+    .template-card .name { font-size: 14px; font-weight: 600; color: #17233d; margin-bottom: 4px; }
+    .template-card .desc { font-size: 12px; color: #666; margin-bottom: 8px; }
+    .template-card .meta { font-size: 11px; color: #999; display: flex; gap: 12px; }
+    .config-item { display: flex; align-items: center; margin-bottom: 12px; }
+    .config-item .label { width: 100px; color: #666; font-size: 13px; }
+    .config-item .value { flex: 1; }
+    .preview-section { background: #17233d; border-radius: 8px; padding: 16px; color: #fff; font-family: 'Monaco', 'Menlo', monospace; font-size: 12px; line-height: 1.6; overflow: auto; max-height: 400px; white-space: pre-wrap; }
+    .preview-section .keyword { color: #79b8ff; }
+    .preview-section .string { color: #9ecbff; }
+    .preview-section .number { color: #f9826c; }
+    .alias-preview { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .alias-tag { padding: 4px 12px; border-radius: 4px; font-size: 12px; }
+    .alias-tag.read { background: #e6f4ff; color: #1890ff; border: 1px solid #91d5ff; }
+    .alias-tag.write { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
+    .alias-tag.other { background: #fffbe6; color: #fa8c16; border: 1px solid #ffe58f; }
+    .monaco-editor-wrapper { height: 400px; border: 1px solid #d9d9d9; border-radius: 4px; overflow: hidden; }
+    .empty-state { text-align: center; color: #999; padding: 40px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script>
+    // 模拟数据
+    const MOCK_TEMPLATES = [
+      { id: 1, name: '调用记录索引', description: '存储决策引擎调用记录，包含策略、评分卡、决策结果等', fieldCount: 45, createTime: '2024-01-15 10:30', shards: 1, replicas: 0 },
+      { id: 2, name: '告警历史索引', description: '存储贷中预警告警记录', fieldCount: 28, createTime: '2024-01-10 14:20', shards: 5, replicas: 1 },
+      { id: 3, name: '名单数据索引', description: '存储黑名单、白名单数据', fieldCount: 15, createTime: '2024-01-08 09:15', shards: 3, replicas: 0 },
+      { id: 4, name: '客户画像索引', description: '存储企业/个人客户画像数据，支持切片', fieldCount: 120, createTime: '2024-01-05 16:45', shards: 1, replicas: 1 },
+      { id: 5, name: '测试数据索引', description: '用于测试的模拟数据索引', fieldCount: 32, createTime: '2024-01-03 11:00', shards: 2, replicas: 0 },
+    ];
+
+    const FIELD_TYPES = [
+      { value: 'keyword', label: 'keyword' },
+      { value: 'text', label: 'text' },
+      { value: 'integer', label: 'integer' },
+      { value: 'long', label: 'long' },
+      { value: 'double', label: 'double' },
+      { value: 'float', label: 'float' },
+      { value: 'date', label: 'date' },
+      { value: 'boolean', label: 'boolean' },
+      { value: 'nested', label: 'nested' },
+      { value: 'object', label: 'object' },
+    ];
+
+    const { useState, useEffect, useRef } = React;
+    const { Layout, Menu, Button, Input, Select, Space, Popconfirm, Card, Switch, DatePicker, InputNumber, message, Drawer, Form, Tabs, Upload, Modal } = antd;
+    const { Header, Sider, Content } = Layout;
+
+    // 工具函数
+    const formatJson = (obj) => {
+      return JSON.stringify(obj, null, 2)
+        .replace(/"([^"]+)":/g, '<span class="keyword">"$1"</span>:')
+        .replace(/: "([^"]+)"/g, ': <span class="string">"$1"</span>')
+        .replace(/: (\d+\.?\d*)/g, ': <span class="number">$1</span>');
+    };
+
+    // 左侧导航
+    function SideNav({ activeTab, onTabChange }) {
+      const menuItems = [
+        { key: 'templates', label: '模板管理' },
+        { key: 'create', label: '创建索引' },
+        { key: 'import', label: '批量导入' },
+      ];
+      return React.createElement('div', { style: { width: 200, background: '#fff', borderRight: '1px solid #f0f0f0', minHeight: 'calc(100vh - 64px)' } },
+        React.createElement('div', { style: { padding: '16px 12px' } },
+          React.createElement(Menu, {
+            mode: 'inline',
+            selectedKeys: [activeTab],
+            onClick: ({ key }) => onTabChange(key),
+            style: { border: 'none' },
+            items: menuItems
+          })
+        )
+      );
+    }
+
+    // 字段编辑
+    function FieldEditor({ fields, onChange }) {
+      const [newField, setNewField] = useState({ name: '', type: 'keyword', props: {} });
+
+      const addField = () => {
+        if (!newField.name.trim()) return;
+        onChange([...fields, { ...newField, id: Date.now() }]);
+        setNewField({ name: '', type: 'keyword', props: {} });
+      };
+
+      const updateField = (id, updates) => {
+        onChange(fields.map(f => f.id === id ? { ...f, ...updates } : f));
+      };
+
+      const deleteField = (id) => {
+        onChange(fields.filter(f => f.id !== id));
+      };
+
+      const renderProps = (field) => {
+        if (field.type === 'keyword' || field.type === 'text') {
+          return React.createElement(Input, {
+            style: { width: 100 },
+            size: 'small',
+            placeholder: 'ignore_above',
+            value: field.props.ignore_above || '',
+            onChange: e => updateField(field.id, { props: { ...field.props, ignore_above: e.target.value } })
+          });
+        }
+        if (field.type === 'nested' || field.type === 'object') {
+          return React.createElement('span', { style: { color: '#1890ff', fontSize: 11 } }, `${field.children?.length || 0} 个子字段`);
+        }
+        if (['integer', 'long', 'double', 'float'].includes(field.type)) {
+          return React.createElement(Select, {
+            size: 'small',
+            style: { width: 100 },
+            value: field.props.ignore_malformed ? 'true' : 'false',
+            onChange: v => updateField(field.id, { props: { ...field.props, ignore_malformed: v === 'true' } }),
+            options: [{ value: 'false', label: '严格' }, { value: 'true', label: '忽略错误' }]
+          });
+        }
+        return null;
+      };
+
+      return React.createElement('div', null,
+        React.createElement('div', { style: { marginBottom: 12 } },
+          React.createElement(Space, null,
+            React.createElement(Input, {
+              placeholder: '字段名',
+              value: newField.name,
+              onChange: e => setNewField({ ...newField, name: e.target.value }),
+              onPressEnter: addField,
+              style: { width: 140 },
+              size: 'small'
+            }),
+            React.createElement(Select, {
+              value: newField.type,
+              onChange: v => setNewField({ ...newField, type: v }),
+              style: { width: 100 },
+              size: 'small',
+              options: FIELD_TYPES
+            }),
+            React.createElement(Button, { type: 'primary', onClick: addField, size: 'small' }, '+ 添加')
+          )
+        ),
+        fields.map(field =>
+          React.createElement('div', { key: field.id, className: 'field-row' },
+            React.createElement('span', { className: 'field-name' }, field.name),
+            React.createElement('span', { className: 'field-type' },
+              React.createElement('span', { className: `field-tag ${field.type}` }, field.type)
+            ),
+            React.createElement('span', { className: 'field-props' }, renderProps(field)),
+            React.createElement(Space, { size: 4 },
+              React.createElement(Button, { type: 'text', size: 'small', onClick: () => updateField(field.id, { editing: true }) }, '编辑'),
+              React.createElement(Popconfirm, {
+                title: '确认删除？',
+                onConfirm: () => deleteField(field.id),
+                placement: 'topRight'
+              },
+                React.createElement(Button, { type: 'text', size: 'small', danger: true }, '删除')
+              )
+            )
+          )
+        ),
+        fields.length === 0 && React.createElement('div', { className: 'empty-state' }, '暂无字段，请添加')
+      );
+    }
+
+    // 别名预览
+    function AliasPreview({ prefix, startDate, endDate, interval, hasOther }) {
+      const [aliasList, setAliasList] = useState([]);
+
+      useEffect(() => {
+        const generateAliases = () => {
+          if (!startDate || !endDate || !interval) return [];
+          const result = [];
+          const start = new Date(startDate);
+          const end = new Date(endDate);
+          let current = new Date(start);
+          while (current <= end) {
+            const dateStr = current.toISOString().split('T')[0].replace(/-/g, '');
+            result.push({
+              index: `${prefix}-${dateStr}`,
+              readAlias: `${prefix}-r-${dateStr}`,
+              writeAlias: `${prefix}-w-${dateStr}`,
+            });
+            current.setDate(current.getDate() + parseInt(interval));
+          }
+          if (hasOther) {
+            result.push({
+              index: `${prefix}-other`,
+              readAlias: `${prefix}-r-other`,
+              writeAlias: `${prefix}-w-other`,
+              isOther: true,
+            });
+          }
+          return result;
+        };
+        setAliasList(generateAliases());
+      }, [prefix, startDate, endDate, interval, hasOther]);
+
+      return React.createElement('div', null,
+        React.createElement('div', { style: { marginBottom: 8, fontSize: 12, color: '#666' } }, '将创建以下索引和别名：'),
+        React.createElement('div', { style: { maxHeight: 200, overflow: 'auto' } },
+          aliasList.length === 0 && React.createElement('div', { style: { color: '#999', textAlign: 'center', padding: 16 } }, '请选择日期范围'),
+          aliasList.map((item, idx) =>
+            React.createElement('div', { key: idx, style: { marginBottom: 8, padding: 8, background: '#f9f9f9', borderRadius: 4 } },
+              React.createElement('div', { style: { fontWeight: 500, color: '#17233d', marginBottom: 4 } }, item.index),
+              React.createElement('div', { className: 'alias-preview' },
+                React.createElement('span', { className: 'alias-tag read' }, `读: ${item.readAlias}`),
+                React.createElement('span', { className: 'alias-tag write' }, `写: ${item.writeAlias}`)
+              )
+            )
+          )
+        ),
+        React.createElement('div', { style: { marginTop: 12, color: '#666', fontSize: 12 } }, `共 ${aliasList.length} 个索引`)
+      );
+    }
+
+    // 模板管理Tab
+    function TemplateTab({ onCreate, onEdit, onCreateIndex }) {
+      const [search, setSearch] = useState('');
+      const [selected, setSelected] = useState(null);
+
+      const filtered = MOCK_TEMPLATES.filter(t =>
+        t.name.toLowerCase().includes(search.toLowerCase()) ||
+        t.description.toLowerCase().includes(search.toLowerCase())
+      );
+
+      const handleCreateIndex = () => {
+        if (!selected) {
+          message.warning('请先选择一个模板');
+          return;
+        }
+        onCreateIndex(selected);
+      };
+
+      return React.createElement('div', null,
+        React.createElement('div', { style: { display: 'flex', justifyContent: 'space-between', marginBottom: 16 } },
+          React.createElement(Input.Search, { placeholder: '搜索模板', style: { width: 240 }, value: search, onChange: e => setSearch(e.target.value) }),
+          React.createElement(Space, null,
+            React.createElement(Button, { type: 'primary', onClick: onCreate }, '+ 新建模板'),
+            React.createElement(Button, { onClick: handleCreateIndex, disabled: !selected }, '创建索引')
+          )
+        ),
+        React.createElement('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 } },
+          filtered.map(template =>
+            React.createElement('div', {
+              key: template.id,
+              className: `template-card ${selected?.id === template.id ? 'selected' : ''}`,
+              onClick: () => setSelected(template)
+            },
+              React.createElement('div', { className: 'name' }, template.name),
+              React.createElement('div', { className: 'desc' }, template.description),
+              React.createElement('div', { className: 'meta' },
+                React.createElement('span', null, `字段: ${template.fieldCount}`),
+                React.createElement('span', null, `分片: ${template.shards}`),
+                React.createElement('span', null, `副本: ${template.replicas}`)
+              ),
+              React.createElement('div', { style: { marginTop: 8, display: 'flex', gap: 8 } },
+                React.createElement(Button, { size: 'small', onClick: (e) => { e.stopPropagation(); onEdit(template); } }, '编辑'),
+                React.createElement(Button, { size: 'small', onClick: (e) => { e.stopPropagation(); message.success('模板已复制'); } }, '复制')
+              )
+            )
+          )
+        )
+      );
+    }
+
+    // 创建索引Tab
+    function CreateIndexTab({ selectedTemplate, onBack }) {
+      const [config, setConfig] = useState({
+        prefix: selectedTemplate?.name?.replace(/索引$/, '') || 'tiance',
+        startDate: null,
+        endDate: null,
+        interval: 1,
+        shards: 1,
+        replicas: 0,
+        hasOther: true,
+        createSlice: false,
+        sliceStart: 0,
+        sliceEnd: 9,
+      });
+      const [preview, setPreview] = useState(null);
+
+      const generatePreview = () => {
+        const mapping = {
+          mappings: { dynamic: false, date_detection: false, properties: selectedTemplate?.fields || {} },
+          settings: { number_of_shards: config.shards, number_of_replicas: config.replicas }
+        };
+        setPreview(mapping);
+      };
+
+      const generateCommands = () => {
+        const commands = [];
+        const start = config.startDate ? new Date(config.startDate) : new Date();
+        const end = config.endDate ? new Date(config.endDate) : start;
+        let current = new Date(start);
+        while (current <= end) {
+          const dateStr = current.toISOString().split('T')[0].replace(/-/g, '');
+          commands.push(`curl -H "Content-Type:application/json" -XPUT http://localhost:9200/${config.prefix}-${dateStr} -d @mapping.json`);
+          current.setDate(current.getDate() + config.interval);
+        }
+        if (config.hasOther) {
+          commands.push(`curl -H "Content-Type:application/json" -XPUT http://localhost:9200/${config.prefix}-other -d @mapping.json`);
+        }
+        return commands.join('\n');
+      };
+
+      if (!selectedTemplate) {
+        return React.createElement(Card, { title: '选择模板', style: { marginBottom: 16 } },
+          React.createElement('div', { className: 'empty-state' },
+            React.createElement('p', null, '请先选择一个模板'),
+            React.createElement(Button, { type: 'primary', onClick: onBack }, '返回选择')
+          )
+        );
+      }
+
+      return React.createElement('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 } },
+        React.createElement(Card, { title: '索引配置' },
+          React.createElement('div', { className: 'config-item' },
+            React.createElement('span', { className: 'label' }, '索引前缀'),
+            React.createElement(Input, { className: 'value', value: config.prefix, onChange: e => setConfig({ ...config, prefix: e.target.value }) })
+          ),
+          React.createElement('div', { className: 'config-item' },
+            React.createElement('span', { className: 'label' }, '日期范围'),
+            React.createElement(Space, null,
+              React.createElement(DatePicker, { onChange: d => setConfig({ ...config, startDate: d ? d.format('YYYY-MM-DD') : null }) }),
+              React.createElement('span', null, '至'),
+              React.createElement(DatePicker, { onChange: d => setConfig({ ...config, endDate: d ? d.format('YYYY-MM-DD') : null }) })
+            )
+          ),
+          React.createElement('div', { className: 'config-item' },
+            React.createElement('span', { className: 'label' }, '创建间隔'),
+            React.createElement(InputNumber, { min: 1, value: config.interval, onChange: v => setConfig({ ...config, interval: v }) }),
+            React.createElement('span', null, ' 天')
+          ),
+          React.createElement('div', { className: 'config-item' },
+            React.createElement('span', { className: 'label' }, '分片数'),
+            React.createElement(InputNumber, { min: 1, max: 20, value: config.shards, onChange: v => setConfig({ ...config, shards: v }) })
+          ),
+          React.createElement('div', { className: 'config-item' },
+            React.createElement('span', { className: 'label' }, '副本数'),
+            React.createElement(InputNumber, { min: 0, max: 5, value: config.replicas, onChange: v => setConfig({ ...config, replicas: v }) })
+          ),
+          React.createElement('div', { className: 'config-item' },
+            React.createElement('span', { className: 'label' }, '包含other'),
+            React.createElement(Switch, { checked: config.hasOther, onChange: v => setConfig({ ...config, hasOther: v }) })
+          ),
+          React.createElement('div', { className: 'config-item' },
+            React.createElement('span', { className: 'label' }, '分片切片'),
+            React.createElement(Switch, { checked: config.createSlice, onChange: v => setConfig({ ...config, createSlice: v }) })
+          ),
+          config.createSlice && React.createElement('div', { className: 'config-item' },
+            React.createElement('span', { className: 'label' }, '切片范围'),
+            React.createElement(Space, null,
+              React.createElement(InputNumber, { min: 0, max: 99, value: config.sliceStart, onChange: v => setConfig({ ...config, sliceStart: v }) }),
+              React.createElement('span', null, '至'),
+              React.createElement(InputNumber, { min: 0, max: 99, value: config.sliceEnd, onChange: v => setConfig({ ...config, sliceEnd: v }) })
+            )
+          ),
+          React.createElement('div', { style: { marginTop: 16 } },
+            React.createElement(AliasPreview, { prefix: config.prefix, startDate: config.startDate, endDate: config.endDate, interval: config.interval, hasOther: config.hasOther })
+          )
+        ),
+        React.createElement(Card, {
+          title: '预览',
+          extra: React.createElement(Space, null,
+            React.createElement(Button, { onClick: generatePreview }, '生成Mapping'),
+            React.createElement(Button, { type: 'primary', onClick: () => message.success('开始创建索引...') }, '执行创建')
+          )
+        },
+          preview ? React.createElement('div', { className: 'preview-section', dangerouslySetInnerHTML: { __html: formatJson(preview) } }) :
+            React.createElement('div', { className: 'empty-state' }, '点击"生成Mapping"预览'),
+          preview && React.createElement('div', { style: { marginTop: 16 } },
+            React.createElement('div', { style: { fontWeight: 500, marginBottom: 8 } }, '创建命令：'),
+            React.createElement('pre', { style: { background: '#f5f5f5', padding: 12, borderRadius: 4, fontSize: 11, overflow: 'auto', maxHeight: 150 } }, generateCommands())
+          )
+        )
+      );
+    }
+
+    // Monaco编辑器
+    function MonacoEditor({ value, onChange }) {
+      const containerRef = useRef(null);
+      const editorRef = useRef(null);
+
+      useEffect(() => {
+        if (window.monaco && containerRef.current && !editorRef.current) {
+          editorRef.current = window.monaco.editor.create(containerRef.current, {
+            value: value || '',
+            language: 'json',
+            theme: 'vs',
+            minimap: { enabled: false },
+            fontSize: 13,
+            lineNumbers: 'on',
+            automaticLayout: true,
+          });
+          editorRef.current.onDidChangeModelContent(() => {
+            onChange(editorRef.current.getValue());
+          });
+        }
+        return () => {
+          if (editorRef.current) {
+            editorRef.current.dispose();
+            editorRef.current = null;
+          }
+        };
+      }, []);
+
+      return React.createElement('div', { ref: containerRef, className: 'monaco-editor-wrapper' });
+    }
+
+    // 批量导入Tab
+    function ImportTab({ onImported }) {
+      const [content, setContent] = useState('');
+
+      const handleParse = () => {
+        if (!content.trim()) {
+          message.warning('请先输入或上传JSON');
+          return;
+        }
+        try {
+          const parsed = JSON.parse(content);
+          message.success('解析成功');
+          onImported(parsed);
+        } catch (e) {
+          message.error('JSON格式错误：' + e.message);
+        }
+      };
+
+      const handleUpload = (info) => {
+        if (info.file.status === 'done') {
+          const reader = new FileReader();
+          reader.onload = (e) => setContent(e.target.result);
+          reader.readAsText(info.file.originFileObj);
+        }
+      };
+
+      return React.createElement(Card, {
+        title: '导入Mapping定义',
+        extra: React.createElement(Space, null,
+          React.createElement(Upload, { accept: '.json', showUploadList: false, onChange: handleUpload },
+            React.createElement(Button, null, '上传JSON')
+          ),
+          React.createElement(Button, { type: 'primary', onClick: handleParse }, '解析并导入')
+        )
+      },
+        React.createElement(MonacoEditor, { value: content, onChange: setContent }),
+        React.createElement('div', { style: { marginTop: 12, color: '#666', fontSize: 12 } },
+          React.createElement('p', null, '支持直接粘贴或上传ES Mapping JSON定义，系统将自动解析并创建模板。'),
+          React.createElement('p', null, '支持解析包含 mappings 和 settings 的完整索引定义。')
+        )
+      );
+    }
+
+    // 模板编辑Drawer
+    function TemplateDrawer({ visible, template, onClose, onSave }) {
+      const [form, setForm] = useState({
+        name: '',
+        description: '',
+        shards: 1,
+        replicas: 0,
+        dynamic: false,
+        dateDetection: false,
+        fields: [],
+      });
+
+      useEffect(() => {
+        if (visible) {
+          if (template) {
+            setForm({
+              name: template.name || '',
+              description: template.description || '',
+              shards: template.shards || 1,
+              replicas: template.replicas || 0,
+              dynamic: false,
+              dateDetection: false,
+              fields: template.fields || [],
+            });
+          } else {
+            setForm({ name: '', description: '', shards: 1, replicas: 0, dynamic: false, dateDetection: false, fields: [] });
+          }
+        }
+      }, [template, visible]);
+
+      const handleSave = () => {
+        if (!form.name.trim()) {
+          message.warning('请输入模板名称');
+          return;
+        }
+        onSave(form);
+        onClose();
+      };
+
+      const generateMapping = () => {
+        const mapping = {
+          mappings: { dynamic: form.dynamic ? 'true' : 'false', date_detection: form.dateDetection, properties: {} },
+          settings: { number_of_shards: form.shards, number_of_replicas: form.replicas }
+        };
+        form.fields.forEach(field => {
+          const fieldDef = { type: field.type };
+          if (field.props) {
+            if (field.type === 'text' || field.type === 'keyword') {
+              if (field.props.ignore_above) fieldDef.ignore_above = parseInt(field.props.ignore_above);
+              if (field.type === 'text') fieldDef.fields = { keyword: { type: 'keyword', ignore_above: 256 } };
+            }
+            if (['integer', 'long', 'double', 'float'].includes(field.type)) {
+              if (field.props.ignore_malformed) fieldDef.ignore_malformed = true;
+            }
+          }
+          mapping.mappings.properties[field.name] = fieldDef;
+        });
+        return mapping;
+      };
+
+      const tabItems = [
+        {
+          key: 'fields',
+          label: '字段定义',
+          children: React.createElement(FieldEditor, { fields: form.fields, onChange: fields => setForm({ ...form, fields }) })
+        },
+        {
+          key: 'settings',
+          label: '索引设置',
+          children: React.createElement('div', null,
+            React.createElement('div', { className: 'config-item' },
+              React.createElement('span', { className: 'label' }, '分片数'),
+              React.createElement(InputNumber, { min: 1, max: 20, value: form.shards, onChange: v => setForm({ ...form, shards: v }) })
+            ),
+            React.createElement('div', { className: 'config-item' },
+              React.createElement('span', { className: 'label' }, '副本数'),
+              React.createElement(InputNumber, { min: 0, max: 5, value: form.replicas, onChange: v => setForm({ ...form, replicas: v }) })
+            ),
+            React.createElement('div', { className: 'config-item' },
+              React.createElement('span', { className: 'label' }, '动态映射'),
+              React.createElement(Switch, { checked: form.dynamic, onChange: v => setForm({ ...form, dynamic: v }) })
+            ),
+            React.createElement('div', { className: 'config-item' },
+              React.createElement('span', { className: 'label' }, '日期检测'),
+              React.createElement(Switch, { checked: form.dateDetection, onChange: v => setForm({ ...form, dateDetection: v }) })
+            )
+          )
+        },
+        {
+          key: 'preview',
+          label: '预览',
+          children: React.createElement('div', { className: 'preview-section', dangerouslySetInnerHTML: { __html: formatJson(generateMapping()) } })
+        }
+      ];
+
+      return React.createElement(Drawer, {
+        title: template ? '编辑模板' : '新建模板',
+        placement: 'right',
+        width: 700,
+        visible: visible,
+        onClose: onClose,
+        footer: React.createElement(Space, { style: { width: '100%', justifyContent: 'flex-end' } },
+          React.createElement(Button, { onClick: onClose }, '取消'),
+          React.createElement(Button, { type: 'primary', onClick: handleSave }, '保存')
+        )
+      },
+        React.createElement(Form, { layout: 'vertical' },
+          React.createElement(Form.Item, { label: '模板名称', required: true },
+            React.createElement(Input, { value: form.name, onChange: e => setForm({ ...form, name: e.target.value }), placeholder: '如：调用记录索引' })
+          ),
+          React.createElement(Form.Item, { label: '模板描述' },
+            React.createElement(Input.TextArea, { rows: 2, value: form.description, onChange: e => setForm({ ...form, description: e.target.value }), placeholder: '描述此模板的用途' })
+          )
+        ),
+        React.createElement(Tabs, { items: tabItems })
+      );
+    }
+
+    // 主应用
+    function App() {
+      const [activeTab, setActiveTab] = useState('templates');
+      const [drawerVisible, setDrawerVisible] = useState(false);
+      const [editTemplate, setEditTemplate] = useState(null);
+      const [selectedTemplate, setSelectedTemplate] = useState(null);
+
+      const handleCreate = () => {
+        setEditTemplate(null);
+        setDrawerVisible(true);
+      };
+
+      const handleEdit = (template) => {
+        setEditTemplate(template);
+        setDrawerVisible(true);
+      };
+
+      const handleCreateIndex = (template) => {
+        setSelectedTemplate(template);
+        setActiveTab('create');
+      };
+
+      const handleSaveTemplate = (data) => {
+        console.log('保存模板:', data);
+        message.success('模板保存成功');
+      };
+
+      const handleImported = (mapping) => {
+        const fields = Object.entries(mapping.mappings?.properties || {}).map(([name, def]) => ({
+          id: Date.now() + Math.random(),
+          name,
+          type: def.type,
+          props: { ignore_above: def.ignore_above, ignore_malformed: def.ignore_malformed },
+          children: def.properties ? Object.entries(def.properties).map(([cName, cDef]) => ({
+            id: Date.now() + Math.random(),
+            name: cName,
+            type: cDef.type,
+            props: {}
+          })) : []
+        }));
+
+        setEditTemplate({
+          name: '导入的模板',
+          description: '从JSON导入',
+          shards: mapping.settings?.number_of_shards || 1,
+          replicas: mapping.settings?.number_of_replicas || 0,
+          fields
+        });
+        setDrawerVisible(true);
+      };
+
+      return React.createElement(Layout, { style: { minHeight: '100vh' } },
+        React.createElement(Header, { className: 'page-header' },
+          React.createElement('span', { className: 'page-title' }, '索引模板管理')
+        ),
+        React.createElement(Layout, null,
+          React.createElement(Sider, { width: 200, style: { background: '#fff' } },
+            React.createElement(SideNav, { activeTab: activeTab, onTabChange: setActiveTab })
+          ),
+          React.createElement(Content, { className: 'page-content' },
+            React.createElement('div', { className: 'card' },
+              activeTab === 'templates' && React.createElement(TemplateTab, { onCreate: handleCreate, onEdit: handleEdit, onCreateIndex: handleCreateIndex }),
+              activeTab === 'create' && React.createElement(CreateIndexTab, { selectedTemplate: selectedTemplate, onBack: () => { setActiveTab('templates'); setSelectedTemplate(null); } }),
+              activeTab === 'import' && React.createElement(ImportTab, { onImported: handleImported })
+            )
+          )
+        ),
+        React.createElement(TemplateDrawer, {
+          visible: drawerVisible,
+          template: editTemplate,
+          onClose: () => setDrawerVisible(false),
+          onSave: handleSaveTemplate
+        })
+      );
+    }
+
+    // 初始化
+    require.config({ paths: { vs: '/estool/monaco-editor/vs' } });
+    require(['vs/editor/editor.main'], function () {
+      window.monaco = monaco;
+      ReactDOM.render(React.createElement(App), document.getElementById('root'));
+    });
+  </script>
+</body>
+</html>

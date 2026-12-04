@@ -1,0 +1,8 @@
+# 静态资源配置
+spring:
+  web:
+    resources:
+      static-locations: file:./es-tool/ui/dist/
+    # 欢迎页面
+    welcome:
+      static-locations: file:./es-tool/ui/dist/

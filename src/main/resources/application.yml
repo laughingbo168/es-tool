@@ -1,0 +1,56 @@
+server:
+  port: 8123
+  error:
+    whitelabel:
+      enabled: false
+spring:
+  profiles:
+    active: @spring.profiles.active@
+  application:
+    name: es-tool
+
+  # 静态资源配置
+  web:
+    resources:
+      static-path-pattern: /**
+    # 欢迎页面
+    welcome:
+      enabled: true
+
+  # H2 Database
+  datasource:
+    driver-class-name: org.h2.Driver
+    url: jdbc:h2:file:./data/estool.db;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+
+  # JPA
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.H2Dialect
+
+  # H2 Console
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+
+# ES Tool Auth Configuration
+es-tool:
+  auth:
+    username: admin
+    password: admin
+
+# Logging
+logging:
+  level:
+    com.td.archer: DEBUG
+    org.springframework.web: INFO
+
+

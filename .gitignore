@@ -1,0 +1,24 @@
+# 编译产物
+target/
+
+# 前端
+ui/node_modules/
+ui/dist/
+node/
+ui/node/
+
+# 文档（如需保留请删除下一行）
+docs/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# 系统文件
+.DS_Store
+
+# 日志与本地数据
+logs/
+*.log
+data/

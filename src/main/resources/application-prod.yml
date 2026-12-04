@@ -1,0 +1,59 @@
+server:
+  port: 8123
+  # 生产环境可以配置HTTPS等
+  ssl:
+    enabled: false
+
+spring:
+  # 静态资源配置 - 生产环境使用classpath
+  web:
+    resources:
+      static-locations: classpath:/static/
+    welcome:
+      static-locations: classpath:/static/
+
+  # H2 Database - 生产环境建议使用外部数据库
+#  datasource:
+    # 选项1: 继续使用H2（不推荐）
+#    url: jdbc:h2:file:./data/estool.db;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+
+    # 选项2: 使用MySQL（推荐，取消注释并配置）
+    # driver-class-name: com.mysql.cj.jdbc.Driver
+    # url: jdbc:mysql://localhost:3306/es_tool?useUnicode=true&characterEncoding=utf8&useSSL=true&serverTimezone=Asia/Shanghai
+    # username: es_tool_user
+    # password: your_password
+
+  # JPA - 生产环境优化
+  jpa:
+    hibernate:
+#      ddl-auto: validate  # 生产环境建议设置为validate或none
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        # 连接池配置
+        hikari:
+          maximum-pool-size: 20
+          minimum-idle: 5
+          connection-timeout: 30000
+          idle-timeout: 600000
+          max-lifetime: 1800000
+
+  # H2 Console - 生产环境禁用
+  h2:
+    console:
+      enabled: false
+
+
+# Logging - 生产环境
+logging:
+  level:
+    com.td.archer: WARN
+    org.springframework.web: WARN
+  # 生产环境日志输出到文件
+  file:
+    name: ./logs/es-tool.log
+    max-size: 100MB
+    max-history: 30
+  pattern:
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
